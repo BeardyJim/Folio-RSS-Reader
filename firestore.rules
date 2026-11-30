@@ -1,0 +1,350 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Global Hardened Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isResourceOwner(data) {
+      return isSignedIn() && data.ownerId == request.auth.uid;
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    // 3. Entity Validation Blueprints (Anti-Update-Gap: no existing() or diff() inside)
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'photoURL', 'bio', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'bio', 'createdAt', 'updatedAt'])
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && isBoundedString(data.uid, 1, 128)
+        && isBoundedString(data.displayName, 1, 120)
+        && isBoundedString(data.email, 0, 254)
+        && isBoundedString(data.photoURL, 0, 2000)
+        && isBoundedString(data.bio, 0, 300)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSavedArticle(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'articleId', 'feedId', 'feedTitle', 'feedCategory',
+          'title', 'link', 'author', 'publishedAt', 'excerpt', 'imageUrl',
+          'readingTimeMinutes', 'plainText', 'savedAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'articleId', 'feedId', 'feedTitle', 'feedCategory',
+          'title', 'link', 'author', 'publishedAt', 'excerpt', 'imageUrl',
+          'readingTimeMinutes', 'plainText', 'savedAt', 'updatedAt'
+        ])
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && isBoundedString(data.ownerId, 1, 128)
+        && isBoundedString(data.articleId, 1, 256)
+        && isBoundedString(data.feedId, 1, 128)
+        && isBoundedString(data.feedTitle, 1, 160)
+        && isBoundedString(data.feedCategory, 1, 80)
+        && isBoundedString(data.title, 1, 500)
+        && isBoundedString(data.link, 1, 2000)
+        && isBoundedString(data.author, 0, 200)
+        && isBoundedString(data.publishedAt, 1, 64)
+        && isBoundedString(data.excerpt, 0, 1500)
+        && isBoundedString(data.imageUrl, 0, 2000)
+        && data.readingTimeMinutes is int
+        && data.readingTimeMinutes >= 1
+        && data.readingTimeMinutes <= 240
+        && isBoundedString(data.plainText, 0, 25000)
+        && data.savedAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMagazine(data) {
+      return data.keys().hasAll([
+          'ownerId', 'ownerName', 'title', 'description', 'coverImageUrl',
+          'accent', 'visibility', 'articleCount', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'ownerName', 'title', 'description', 'coverImageUrl',
+          'accent', 'visibility', 'articleCount', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == request.auth.uid
+        && isBoundedString(data.ownerId, 1, 128)
+        && isBoundedString(data.ownerName, 1, 120)
+        && isBoundedString(data.title, 1, 120)
+        && isBoundedString(data.description, 0, 600)
+        && isBoundedString(data.coverImageUrl, 0, 2000)
+        && data.accent in ['rust', 'lapis', 'sage', 'plum']
+        && data.visibility in ['public', 'private']
+        && data.articleCount is int
+        && data.articleCount >= 0
+        && data.articleCount <= 200
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMagazineItem(data, magazineId) {
+      return data.keys().hasAll([
+          'magazineId', 'ownerId', 'visibility', 'articleId', 'feedId',
+          'feedTitle', 'feedCategory', 'title', 'link', 'author', 'publishedAt',
+          'excerpt', 'imageUrl', 'readingTimeMinutes', 'plainText', 'curatorNote',
+          'addedAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'magazineId', 'ownerId', 'visibility', 'articleId', 'feedId',
+          'feedTitle', 'feedCategory', 'title', 'link', 'author', 'publishedAt',
+          'excerpt', 'imageUrl', 'readingTimeMinutes', 'plainText', 'curatorNote',
+          'addedAt', 'updatedAt'
+        ])
+        && data.magazineId == magazineId
+        && data.ownerId == request.auth.uid
+        && data.visibility in ['public', 'private']
+        && isBoundedString(data.magazineId, 1, 128)
+        && isBoundedString(data.ownerId, 1, 128)
+        && isBoundedString(data.articleId, 1, 256)
+        && isBoundedString(data.feedId, 1, 128)
+        && isBoundedString(data.feedTitle, 1, 160)
+        && isBoundedString(data.feedCategory, 1, 80)
+        && isBoundedString(data.title, 1, 500)
+        && isBoundedString(data.link, 1, 2000)
+        && isBoundedString(data.author, 0, 200)
+        && isBoundedString(data.publishedAt, 1, 64)
+        && isBoundedString(data.excerpt, 0, 1500)
+        && isBoundedString(data.imageUrl, 0, 2000)
+        && data.readingTimeMinutes is int
+        && data.readingTimeMinutes >= 1
+        && data.readingTimeMinutes <= 240
+        && isBoundedString(data.plainText, 0, 25000)
+        && isBoundedString(data.curatorNote, 0, 500)
+        && data.addedAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSharedStory(data) {
+      return data.keys().hasAll([
+          'ownerId', 'sharedByName', 'articleId', 'feedId', 'feedTitle',
+          'feedCategory', 'title', 'link', 'author', 'publishedAt', 'excerpt',
+          'imageUrl', 'readingTimeMinutes', 'plainText', 'shareNote', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'sharedByName', 'articleId', 'feedId', 'feedTitle',
+          'feedCategory', 'title', 'link', 'author', 'publishedAt', 'excerpt',
+          'imageUrl', 'readingTimeMinutes', 'plainText', 'shareNote', 'createdAt'
+        ])
+        && data.ownerId == request.auth.uid
+        && isBoundedString(data.ownerId, 1, 128)
+        && isBoundedString(data.sharedByName, 1, 120)
+        && isBoundedString(data.articleId, 1, 256)
+        && isBoundedString(data.feedId, 1, 128)
+        && isBoundedString(data.feedTitle, 1, 160)
+        && isBoundedString(data.feedCategory, 1, 80)
+        && isBoundedString(data.title, 1, 500)
+        && isBoundedString(data.link, 1, 2000)
+        && isBoundedString(data.author, 0, 200)
+        && isBoundedString(data.publishedAt, 1, 64)
+        && isBoundedString(data.excerpt, 0, 1500)
+        && isBoundedString(data.imageUrl, 0, 2000)
+        && data.readingTimeMinutes is int
+        && data.readingTimeMinutes >= 1
+        && data.readingTimeMinutes <= 240
+        && isBoundedString(data.plainText, 0, 25000)
+        && isBoundedString(data.shareNote, 0, 500)
+        && data.createdAt is timestamp;
+    }
+
+    // 4. Collection Rules
+
+    // Users (PII Isolation: email stored here, strictly owner-only get, no list)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoURL', 'bio', 'updatedAt']);
+
+      allow delete: if false;
+
+      // Saved Articles Subcollection (Master Gate checks parent /users/{userId})
+      match /savedArticles/{articleDocId} {
+        allow get: if isValidId(userId) && isValidId(articleDocId) && isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow list: if isSignedIn() && existing().ownerId == request.auth.uid && request.auth.uid == userId;
+
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(articleDocId)
+          && isOwner(userId)
+          && isValidSavedArticle(incoming(), userId)
+          && incoming().savedAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(articleDocId)
+          && isOwner(userId)
+          && isValidSavedArticle(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().articleId == existing().articleId
+          && incoming().savedAt == existing().savedAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'author', 'excerpt', 'imageUrl', 'readingTimeMinutes', 'plainText', 'updatedAt'])
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow delete: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(articleDocId)
+          && isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId));
+      }
+    }
+
+    // Custom Magazines (Public or Private)
+    match /magazines/{magazineId} {
+      allow get: if isValidId(magazineId)
+        && (existing().visibility == 'public' || isResourceOwner(existing()));
+
+      allow list: if existing().visibility == 'public'
+        || (isSignedIn() && existing().ownerId == request.auth.uid);
+
+      allow create: if isVerifiedUser()
+        && isValidId(magazineId)
+        && isValidMagazine(incoming())
+        && incoming().articleCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(magazineId)
+        && isValidMagazine(incoming())
+        && isResourceOwner(existing())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Edit magazine metadata & visibility
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'coverImageUrl', 'accent', 'visibility', 'ownerName', 'updatedAt'])
+          ||
+          // Action 2: Sync articleCount & optional cover image when adding/removing items
+          incoming().diff(existing()).affectedKeys().hasOnly(['articleCount', 'coverImageUrl', 'updatedAt'])
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(magazineId)
+        && isResourceOwner(existing());
+
+      // Magazine Items Subcollection
+      match /items/{itemId} {
+        allow get: if isValidId(magazineId) && isValidId(itemId) && (
+          get(/databases/$(database)/documents/magazines/$(magazineId)).data.visibility == 'public'
+          || (isSignedIn() && get(/databases/$(database)/documents/magazines/$(magazineId)).data.ownerId == request.auth.uid)
+        );
+
+        allow list: if existing().visibility == 'public'
+          || (isSignedIn() && existing().ownerId == request.auth.uid);
+
+        allow create: if isVerifiedUser()
+          && isValidId(magazineId)
+          && isValidId(itemId)
+          && isValidMagazineItem(incoming(), magazineId)
+          && incoming().addedAt == request.time
+          && incoming().updatedAt == request.time
+          && get(/databases/$(database)/documents/magazines/$(magazineId)).data.ownerId == request.auth.uid
+          && getAfter(/databases/$(database)/documents/magazines/$(magazineId)).data.visibility == incoming().visibility
+          && getAfter(/databases/$(database)/documents/magazines/$(magazineId)).data.articleCount == get(/databases/$(database)/documents/magazines/$(magazineId)).data.articleCount + 1;
+
+        allow update: if isVerifiedUser()
+          && isValidId(magazineId)
+          && isValidId(itemId)
+          && isValidMagazineItem(incoming(), magazineId)
+          && isResourceOwner(existing())
+          && incoming().magazineId == existing().magazineId
+          && incoming().ownerId == existing().ownerId
+          && incoming().articleId == existing().articleId
+          && incoming().addedAt == existing().addedAt
+          && incoming().updatedAt == request.time
+          && get(/databases/$(database)/documents/magazines/$(magazineId)).data.ownerId == request.auth.uid
+          && (
+            // Action 1: Update curator note
+            incoming().diff(existing()).affectedKeys().hasOnly(['curatorNote', 'updatedAt'])
+            ||
+            // Action 2: Sync visibility with parent magazine
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly(['visibility', 'updatedAt'])
+              && getAfter(/databases/$(database)/documents/magazines/$(magazineId)).data.visibility == incoming().visibility
+            )
+          );
+
+        allow delete: if isVerifiedUser()
+          && isValidId(magazineId)
+          && isValidId(itemId)
+          && isResourceOwner(existing())
+          && get(/databases/$(database)/documents/magazines/$(magazineId)).data.ownerId == request.auth.uid
+          && (
+            !existsAfter(/databases/$(database)/documents/magazines/$(magazineId))
+            || getAfter(/databases/$(database)/documents/magazines/$(magazineId)).data.articleCount == get(/databases/$(database)/documents/magazines/$(magazineId)).data.articleCount - 1
+          );
+      }
+    }
+
+    // Shareable Story Snapshots (accessible by shareId link, list restricted to owner)
+    match /sharedStories/{shareId} {
+      allow get: if isValidId(shareId);
+
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(shareId)
+        && isValidSharedStory(incoming())
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+
+      allow delete: if isVerifiedUser()
+        && isValidId(shareId)
+        && isResourceOwner(existing());
+    }
+  }
+}

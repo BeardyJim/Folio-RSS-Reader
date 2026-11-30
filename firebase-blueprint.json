@@ -1,0 +1,427 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user account profile and private metadata.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Firebase Auth UID of the user."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Public display name shown on created magazines and shared stories."
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 254,
+          "description": "Private email address (PII, owner-read only)."
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Avatar URL from auth provider."
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Optional short curator bio."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when account profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last profile update."
+        }
+      },
+      "required": ["uid", "displayName", "email", "photoURL", "bio", "createdAt", "updatedAt"]
+    },
+    "SavedArticle": {
+      "title": "SavedArticle",
+      "description": "Cloud-synced saved story belonging to a user for cross-device reading.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "articleId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "feedId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "feedTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "feedCategory": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "link": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "author": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "publishedAt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "excerpt": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "readingTimeMinutes": {
+          "type": "integer"
+        },
+        "plainText": {
+          "type": "string",
+          "maxLength": 25000
+        },
+        "savedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "articleId",
+        "feedId",
+        "feedTitle",
+        "feedCategory",
+        "title",
+        "link",
+        "author",
+        "publishedAt",
+        "excerpt",
+        "imageUrl",
+        "readingTimeMinutes",
+        "plainText",
+        "savedAt",
+        "updatedAt"
+      ]
+    },
+    "Magazine": {
+      "title": "Magazine",
+      "description": "User-created custom magazine collection that can be private or publicly shared.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "ownerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "coverImageUrl": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "accent": {
+          "type": "string",
+          "enum": ["rust", "lapis", "sage", "plum"]
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public", "private"]
+        },
+        "articleCount": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "ownerName",
+        "title",
+        "description",
+        "coverImageUrl",
+        "accent",
+        "visibility",
+        "articleCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MagazineItem": {
+      "title": "MagazineItem",
+      "description": "Curated article inside a user-created magazine.",
+      "type": "object",
+      "properties": {
+        "magazineId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public", "private"]
+        },
+        "articleId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "feedId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "feedTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "feedCategory": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "link": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "author": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "publishedAt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "excerpt": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "readingTimeMinutes": {
+          "type": "integer"
+        },
+        "plainText": {
+          "type": "string",
+          "maxLength": 25000
+        },
+        "curatorNote": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "addedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "magazineId",
+        "ownerId",
+        "visibility",
+        "articleId",
+        "feedId",
+        "feedTitle",
+        "feedCategory",
+        "title",
+        "link",
+        "author",
+        "publishedAt",
+        "excerpt",
+        "imageUrl",
+        "readingTimeMinutes",
+        "plainText",
+        "curatorNote",
+        "addedAt",
+        "updatedAt"
+      ]
+    },
+    "SharedStory": {
+      "title": "SharedStory",
+      "description": "Publicly shareable snapshot of an article shared by a user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "sharedByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "articleId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "feedId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "feedTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "feedCategory": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "link": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "author": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "publishedAt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "excerpt": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "readingTimeMinutes": {
+          "type": "integer"
+        },
+        "plainText": {
+          "type": "string",
+          "maxLength": 25000
+        },
+        "shareNote": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "sharedByName",
+        "articleId",
+        "feedId",
+        "feedTitle",
+        "feedCategory",
+        "title",
+        "link",
+        "author",
+        "publishedAt",
+        "excerpt",
+        "imageUrl",
+        "readingTimeMinutes",
+        "plainText",
+        "shareNote",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account documents containing PII (email); strictly owner-only."
+    },
+    "/users/{userId}/savedArticles/{articleDocId}": {
+      "schema": { "$ref": "#/entities/SavedArticle" },
+      "description": "Cloud-synced saved stories belonging to a specific user."
+    },
+    "/magazines/{magazineId}": {
+      "schema": { "$ref": "#/entities/Magazine" },
+      "description": "User-created custom magazines (public or private)."
+    },
+    "/magazines/{magazineId}/items/{itemId}": {
+      "schema": { "$ref": "#/entities/MagazineItem" },
+      "description": "Curated stories inside a user-created magazine."
+    },
+    "/sharedStories/{shareId}": {
+      "schema": { "$ref": "#/entities/SharedStory" },
+      "description": "Shareable story snapshots created by users for easy sharing."
+    }
+  }
+}

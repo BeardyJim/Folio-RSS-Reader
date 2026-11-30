@@ -1,0 +1,8 @@
+{
+  "name": "Folio",
+  "description": "Magazine-style RSS news aggregator with offline reading, personalized feeds, breaking alerts, customizable dark mode, and foldable dual-pane layout.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
